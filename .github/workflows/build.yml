@@ -20,8 +20,11 @@ jobs:
           distribution: temurin
           java-version: '8'
 
-      - name: Install ant & unzip
-        run: sudo apt-get update && sudo apt-get install -y ant unzip
+      - name: Install ant & unzip (with 32-bit libs)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y ant unzip lib32z1 lib32stdc++6 zlib1g:i386
 
       - name: Fetch legacy Android SDK (ant layout)
         run: |
