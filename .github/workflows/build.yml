@@ -1,36 +1,63 @@
-name: Build android package
+name: Build CM2013 launcher APK (arm64)
 
 on:
   push:
-    branches: [ con-wrappers ]
-  pull_request:
-    branches: [ con-wrappers ]
+  workflow_dispatch:
+    inputs:
+      source_apk_url:
+        description: '可选: 官方 Source Engine APK 直链, CI 自动抽取 arm64-v8a 原生库'
+        required: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v2
-    - name: Build
-      run: |
-        sudo apt-get update
-        sudo apt install -y make openjdk-8-jdk openjdk-8-jre ant-contrib python3-requests python3-pip
-        sudo pip3 install websocket-client
-        git clone --depth 1 https://gitlab.com/LostGamer/ndk-binaries
-        git clone --depth 1 https://gitlab.com/LostGamer/android-sdk
-        git clone --depth 1 https://github.com/nillerusr/srcsdk
-        cd srcsdk
-        git submodule init && git submodule update
-        cd ../
-        DEPLOY_BRANCH=srceng-old-port COMMIT=$(git rev-parse HEAD) scripts/workflow.sh
+      - uses: actions/checkout@v4
 
-    - name: Upload files
-      shell: bash
-      env:
-        DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-        GH_TOKEN: ${{ secrets.API_GITHUB_TOKEN }}
-      run: |
-        DEPLOY_BRANCH=srceng-old-port scripts/upload-to-github.sh bin/srceng-debug.apk version
-        CHANNEL_ID=801092155090927626 python3 scripts/send-to-discord.py "Commits history: https://github.com/nillerusr/srceng-android/commits/con-wrappers\nBuild: https://github.com/nillerusr/srceng-deploy/\nBuild finished at: $(date +%Y-%m-%d-%H:%M)"
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
 
+      - name: Install ant & unzip
+        run: sudo apt-get update && sudo apt-get install -y ant unzip
+
+      - name: Fetch legacy Android SDK (ant layout)
+        run: |
+          git clone --depth 1 https://gitlab.com/LostGamer/android-sdk
+          echo "ANDROID_HOME=$(pwd)/android-sdk" >> "$GITHUB_ENV"
+
+      - name: Extract native libs from official APK (optional input)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.source_apk_url != '' }}
+        run: |
+          curl -fL -o /tmp/source.apk "${{ github.event.inputs.source_apk_url }}"
+          mkdir -p /tmp/se && unzip -o /tmp/source.apk 'lib/*' -d /tmp/se
+          for abi in arm64-v8a armeabi-v7a; do
+            if [ -d "/tmp/se/lib/$abi" ]; then
+              mkdir -p "libs/$abi"
+              cp /tmp/se/lib/$abi/*.so "libs/$abi/"
+            fi
+          done
+
+      - name: Check native libs
+        run: |
+          if ! ls libs/*/*.so >/dev/null 2>&1; then
+            echo "错误: libs/ 下没有原生库。" \
+              "请先把 libs/arm64-v8a/*.so 提交进仓库," \
+              "或在 workflow_dispatch 手动触发时填写 source_apk_url 让 CI 自动抽取。"
+            exit 1
+          fi
+          find libs -name '*.so' | sed 's|^|  |'
+
+      - name: Prepare debug keystore
+        run: mkdir -p "$HOME/.android" && cp debug.keystore "$HOME/.android/" || true
+
+      - name: Build APK
+        run: ant debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cm2013-launcher-debug
+          path: bin/*.apk
