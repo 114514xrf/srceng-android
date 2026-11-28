@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.fakefactory.cm2013"
-    ...>
+    android:installLocation="auto"
+    android:versionCode="1"
+    android:versionName="1.17"
+    package="com.fakefactory.cm2013">
+
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -29,7 +32,6 @@
             </intent-filter>
         </activity>
         
-        <!-- 重点：这里必须使用绝对路径 com.valvesoftware.ValveActivity2，否则 1.17 引擎的 JNI 会找不到它导致闪退 -->
         <activity android:name="com.valvesoftware.ValveActivity2" android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:launchMode="singleTask" android:screenOrientation="landscape" />
     </application>
 </manifest>
