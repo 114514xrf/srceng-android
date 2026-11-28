@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       source_apk_url:
-        description: '可选: 官方 Source Engine APK 直链, CI 自动抽取 arm64-v8a 原生库'
+        description: '官方 Source Engine APK 直链'
         required: false
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
           git clone --depth 1 https://gitlab.com/LostGamer/android-sdk
           echo "ANDROID_HOME=$(pwd)/android-sdk" >> "$GITHUB_ENV"
 
-      - name: Extract native libs from official APK (optional input)
+      - name: Extract native libs from official APK
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.source_apk_url != '' }}
         run: |
           curl -fL -o /tmp/source.apk "${{ github.event.inputs.source_apk_url }}"
@@ -47,8 +47,7 @@ jobs:
         run: |
           if ! ls libs/*/*.so >/dev/null 2>&1; then
             echo "错误: libs/ 下没有原生库。" \
-              "请先把 libs/arm64-v8a/*.so 提交进仓库," \
-              "或在 workflow_dispatch 手动触发时填写 source_apk_url 让 CI 自动抽取。"
+              "请在 workflow_dispatch 手动触发时填写 source_apk_url 让 CI 自动抽取。"
             exit 1
           fi
           find libs -name '*.so' | sed 's|^|  |'
