@@ -46,11 +46,16 @@ jobs:
       - name: Check native libs
         run: |
           if ! ls libs/*/*.so >/dev/null 2>&1; then
-            echo "错误: libs/ 下没有原生库。" \
-              "请在 workflow_dispatch 手动触发时填写 source_apk_url 让 CI 自动抽取。"
+            echo "错误: libs/ 下没有原生库。请在 workflow_dispatch 手动触发时填写 source_apk_url 让 CI 自动抽取。"
             exit 1
           fi
           find libs -name '*.so' | sed 's|^|  |'
+
+      # 核心步骤：用脚本自动把所有 Java 文件里的旧包名替换为新包名
+      - name: Patch Java files for new package name
+        run: |
+          find src/ -type f -name "*.java" -exec sed -i 's/com\.valvesoftware\.source/com.fakefactory.cm2013/g' {} +
+          find src/ -type f -name "*.java" -exec sed -i 's/me\.nillerusr\.srceng/me.nillerusr/g' {} +
 
       - name: Prepare debug keystore
         run: mkdir -p "$HOME/.android" && cp debug.keystore "$HOME/.android/" || true
