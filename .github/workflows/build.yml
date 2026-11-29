@@ -51,12 +51,6 @@ jobs:
           fi
           find libs -name '*.so' | sed 's|^|  |'
 
-      # 核心步骤：用脚本自动把所有 Java 文件里的旧包名替换为新包名
-      - name: Patch Java files for new package name
-        run: |
-          find src/ -type f -name "*.java" -exec sed -i 's/com\.valvesoftware\.source/com.fakefactory.cm2013/g' {} +
-          find src/ -type f -name "*.java" -exec sed -i 's/me\.nillerusr\.srceng/me.nillerusr/g' {} +
-
       - name: Prepare debug keystore
         run: mkdir -p "$HOME/.android" && cp debug.keystore "$HOME/.android/" || true
 
